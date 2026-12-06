@@ -114,10 +114,13 @@ Deviations:
   one point leaves a set partitioned into N nonempty relatively open pieces (= 2n). Components are
   identified as in the entry (stars are connected clopen; {∞} is the remaining component).
   Lemma 2 is proved directly as A_E ≅ A_E' ⇔ (D,E) ≅ (D',E') (bypassing h_E).
-* **D4. Arcs.** r(x) = Σ x_i 2^{-i-1} is Mathlib's `Real.ofDigits` (base 2); connectedness of an
-  arc is proved by factoring the quotient map through r (a closed continuous surjection onto [0,1]).
+* **D4. Arcs (as built).** r(x) = Σ x_i 2^{-i-1} is Mathlib's `Real.ofDigits` (base 2); we prove
+  r(x) = r(x') ⇔ x = x' or {x,x'} = {u01^ω, u10^ω}. Connectedness is obtained from an explicit
+  continuous injective map Φ : A_E → (List ℕ → ℝ×ℝ), a closed embedding since A_E is compact. Under
+  Φ each arc is the continuous image of an interval. (Pre-proof plan was to factor the quotient map
+  through r; not needed.)
 
-## Risk / effort
+## Risk / effort (pre-proof estimate)
 
 Statement compiles. Estimated proof size ~3–4k lines; the heavy parts are the run analysis of the
 Büchi automata (union / concatenation / relabelling lemmas), closedness, the binary-expansion

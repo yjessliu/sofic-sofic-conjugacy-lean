@@ -4,6 +4,13 @@ Entry: `open-problems-ai-round-1/entries/sofic-sofic-conjugacy-not-semidecidable
 Lean 4 (v4.37.0-rc1) + Mathlib (31ce06ea). Status, 6 Dec 2026: **complete. It builds with no
 `sorry` outside the frozen statement file, and no axioms beyond Lean's standard three.**
 
+## Terms in one line each
+
+* **Sofic/sofic system:** a dynamical system obtained from a sofic shift (sequences readable along paths of a finite labelled graph) by identifying points according to a second sofic shift.
+* **Carousel of a space X:** countably many copies of X indexed by ℤ (or ℕ), plus one point ∞, with the map shifting each copy one step towards ∞.
+* **Semidecidable (Σ⁰₁):** some program halts exactly on the yes-instances.
+* **Π⁰₁-hard:** every problem whose *no*-instances are semidecidable reduces to it by a computable map. Such a problem cannot be semidecidable, because the complement of the halting problem would then be semidecidable.
+
 ## What is assumed
 
 The Lean theorem assumes two published results as explicit hypotheses, each in a slightly
@@ -39,20 +46,29 @@ sofic/sofic presentation S₀ such that:
 
 The steps that the entry proves itself are separate theorems:
 
-| Entry | Lean | File |
+Convention: the names without a prime (`main_Z`, ...) are the frozen statements in
+`Statement.lean`, whose bodies are `sorry`. The proofs are the primed names (`main_Z'`, ...),
+and `Check.lean` checks that each one has exactly the type of its frozen statement. Run
+`#print axioms` on the primed names (as `Axioms.lean` does). On the unprimed names it shows
+`sorryAx`.
+
+| Entry | Lean proof | File |
 |---|---|---|
-| Π⁰₁-hard ⇒ not Σ⁰₁ | `not_sigma01_of_pi01Hard` | `Arith.lean` (uses Mathlib's halting problem) |
-| Lemma 1 (carousels conjugate ⇔ spaces homeomorphic) | `carousel_Z_iff`, `carousel_N_iff` | `Carousel.lean` |
+| Π⁰₁-hard ⇒ not Σ⁰₁ | `not_sigma01_of_pi01Hard'` | `Arith.lean` (uses Mathlib's halting problem) |
+| Lemma 1 (carousels conjugate ⇔ spaces homeomorphic) | `carousel_Z_iff'`, `carousel_N_iff'` | `Carousel.lean` |
 | The star space A_E: its automata, closedness, Z is an equivalence relation | `Star.star`, `Star.star_valid` | `StarCons.lean`, `Geom.lean` |
 | Lemma 2 (A_E ≅ A_E' ⇔ E ≅ E') | `Star.lemma2` | `Stars.lean`, `Lemma2.lean` |
 | The reduction is computable | `Star.computable_star` (it is in fact primitive recursive) | `Computab.lean` |
-| Theorem 1 | `main_Z`, `main_N` | `Main.lean` |
+| Section 5 combined (frozen form) | `starSpace_reduction'` | `StarSpace.lean` |
+| Theorem 1 | `main_Z'`, `main_N'` | `Main.lean` |
 
 `Check.lean` checks each proved theorem against the type of the frozen statement in
 `Statement.lean`. `Axioms.lean` prints the axioms used: only `propext`, `Classical.choice` and
 `Quot.sound`. `Sanity.lean` checks that the definitions are not vacuous. It gives a concrete
 presentation satisfying the "equal length" condition, a valid star space, and a valid
-sofic/sofic code for each of ℤ and ℕ.
+sofic/sofic code for each of ℤ and ℕ. It shows only that the conditions used in the
+hypotheses can be satisfied. It does not show that the two hypotheses are true. That rests on
+the published papers.
 
 ## Where the Lean proof differs from the entry (the result is unchanged)
 
