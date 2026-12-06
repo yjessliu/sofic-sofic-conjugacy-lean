@@ -5,7 +5,7 @@
 > statement was reviewed against the mathematics by an independent AI reviewer (verdict: faithful, wording fixes applied),
 > and the Lean kernel checks the proof. Two published results are assumed as explicit hypotheses (see below).
 
-Write-up: to be linked here once it is posted.
+Write-up: aiXiv:2612.02321, https://aixiv.online/abs/2612.02321
 Lean 4 (v4.37.0-rc1) + Mathlib (31ce06ea). Status, 6 Dec 2026: **complete. It builds with no
 `sorry` outside the frozen statement file, and no axioms beyond Lean's standard three.**
 

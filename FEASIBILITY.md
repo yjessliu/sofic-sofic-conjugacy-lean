@@ -1,6 +1,6 @@
 # FEASIBILITY — conditional Lean formalization of "Conjugacy of sofic/sofic systems is not semidecidable"
 
-Write-up: to be linked here once it is posted.
+Write-up: aiXiv:2612.02321, https://aixiv.online/abs/2612.02321
 Project: this folder (Lean v4.37.0-rc1, Mathlib 31ce06ea, packages symlinked, Mathlib not rebuilt).
 All definitions and frozen statements: `SoficSofic/Statement.lean`.
 
