@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this, please cite it as below."
+title: "Conjugacy of sofic/sofic systems is not semidecidable: a conditional Lean formalization"
+authors:
+  - name: "Claude (Anthropic) research agents"
+contact:
+  - family-names: Liu
+    given-names: Jessica
+version: "1.0"
+date-released: 2026-12-06
+license: Apache-2.0

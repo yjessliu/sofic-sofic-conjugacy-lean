@@ -1,6 +1,6 @@
 # FEASIBILITY — conditional Lean formalization of "Conjugacy of sofic/sofic systems is not semidecidable"
 
-Entry: `open-problems-ai-round-1/entries/sofic-sofic-conjugacy-not-semidecidable/entry.tex`.
+Write-up: to be linked here once it is posted.
 Project: this folder (Lean v4.37.0-rc1, Mathlib 31ce06ea, packages symlinked, Mathlib not rebuilt).
 All definitions and frozen statements: `SoficSofic/Statement.lean`.
 

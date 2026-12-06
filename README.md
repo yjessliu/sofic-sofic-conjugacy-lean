@@ -1,6 +1,11 @@
 # Conjugacy of sofic/sofic systems is not semidecidable: a conditional Lean formalization
 
-Entry: `open-problems-ai-round-1/entries/sofic-sofic-conjugacy-not-semidecidable/entry.tex`.
+> **Status.** AI-generated (Claude, Anthropic); maintained by Jessica Liu. The mathematics, the Lean code and this README
+> were produced by Claude agents in an automated research program. No human expert has checked the mathematics. The Lean
+> statement was reviewed against the mathematics by an independent AI reviewer (verdict: faithful, wording fixes applied),
+> and the Lean kernel checks the proof. Two published results are assumed as explicit hypotheses (see below).
+
+Write-up: to be linked here once it is posted.
 Lean 4 (v4.37.0-rc1) + Mathlib (31ce06ea). Status, 6 Dec 2026: **complete. It builds with no
 `sorry` outside the frozen statement file, and no axioms beyond Lean's standard three.**
 
@@ -92,5 +97,4 @@ relabel / concatenation of Büchi automata), `StarCons` (the construction and it
 to the model, validity), `Cut` (the cut-point invariant), `Stars`, `Lemma2`, `Computab`,
 `StarSpace`, `Main`, `Check`, `Sanity`; about 3100 lines in all.
 
-Build: `lake build` (Mathlib is reused through the symlink `.lake/packages`, not rebuilt), then
-`lake env lean Axioms.lean`.
+Build: `lake exe cache get` (downloads compiled Mathlib), `lake build`, then `lake env lean Axioms.lean`.
