@@ -1,0 +1,80 @@
+# Conjugacy of sofic/sofic systems is not semidecidable: a conditional Lean formalization
+
+Entry: `open-problems-ai-round-1/entries/sofic-sofic-conjugacy-not-semidecidable/entry.tex`.
+Lean 4 (v4.37.0-rc1) + Mathlib (31ce06ea). Status, 6 Dec 2026: **complete. It builds with no
+`sorry` outside the frozen statement file, and no axioms beyond Lean's standard three.**
+
+## What is assumed
+
+The Lean theorem assumes two published results as explicit hypotheses, each in a slightly
+sharpened form that is read off the published proof rather than the published statement:
+
+1. Kuske–Liu–Lohrey's theorem that isomorphism to the structure E_Good is Π⁰₁-hard, in the form
+   "every Π⁰₁ set reduces computably to it, via equivalence structures in which equivalent
+   words have equal length".
+2. Kopra–Salo's theorem that the carousel of a compact automatic space is sofically presented,
+   in the form "a sofic/sofic presentation of the carousel can be computed from automata for
+   the space".
+
+Everything else is proved in Lean.
+
+Both hypotheses are ordinary propositions (`KLL_Hypothesis`, `KS_Hypothesis_Z`,
+`KS_Hypothesis_N` in `SoficSofic/Statement.lean`), not `axiom`s. The main theorems take them
+as arguments. `FEASIBILITY.md` quotes the published statements word for word and lists each
+place where the hypotheses differ from them.
+
+## What is proved
+
+For actions of ℤ (`main_Z`) and of ℕ (`main_N`), assuming the hypotheses, there is a valid
+sofic/sofic presentation S₀ such that:
+
+* the set of valid presentations conjugate to S₀ is Π⁰₁-hard (every Π⁰₁ subset of ℕ reduces to
+  it by a total computable function);
+* that set is not semidecidable (not recursively enumerable);
+* the conjugacy problem itself (pairs of valid presentations that are conjugate) is not
+  semidecidable.
+
+"Computable", "recursively enumerable" and "many-one reducible" are Mathlib's own notions
+(`Computable`, `REPred`, `ManyOneReducible`).
+
+The steps that the entry proves itself are separate theorems:
+
+| Entry | Lean | File |
+|---|---|---|
+| Π⁰₁-hard ⇒ not Σ⁰₁ | `not_sigma01_of_pi01Hard` | `Arith.lean` (uses Mathlib's halting problem) |
+| Lemma 1 (carousels conjugate ⇔ spaces homeomorphic) | `carousel_Z_iff`, `carousel_N_iff` | `Carousel.lean` |
+| The star space A_E: its automata, closedness, Z is an equivalence relation | `Star.star`, `Star.star_valid` | `StarCons.lean`, `Geom.lean` |
+| Lemma 2 (A_E ≅ A_E' ⇔ E ≅ E') | `Star.lemma2` | `Stars.lean`, `Lemma2.lean` |
+| The reduction is computable | `Star.computable_star` (it is in fact primitive recursive) | `Computab.lean` |
+| Theorem 1 | `main_Z`, `main_N` | `Main.lean` |
+
+`Check.lean` checks each proved theorem against the type of the frozen statement in
+`Statement.lean`. `Axioms.lean` prints the axioms used: only `propext`, `Classical.choice` and
+`Quot.sound`. `Sanity.lean` checks that the definitions are not vacuous. It gives a concrete
+presentation satisfying the "equal length" condition, a valid star space, and a valid
+sofic/sofic code for each of ℤ and ℕ.
+
+## Where the Lean proof differs from the entry (the result is unchanged)
+
+* **Points at infinity.** The entry collapses the closure of D#{0,1}^ℕ to one point. The Lean
+  construction instead uses Y = D#{0,1}^ℕ ∪ (Σ ∪ {⋆})^ℕ and collapses the second part. This
+  avoids trimming automata, and the entry's "D infinite" condition is not needed.
+* **Lemma 1** is proved for all topological spaces, not only compact metrizable ones.
+* **Lemma 2** is proved directly as "A_E ≅ A_E' ⇔ (D,E) ≅ (D',E')", without counting classes h_E.
+  - The space A_E is shown to be homeomorphic to an explicit subset of ℝ²-valued functions on
+    words.
+  - A star with 2n arms is recognised as follows: the largest number of pieces left after
+    removing one point is 2n.
+* **Finite classes** are not assumed separately; they follow from "equivalent words have equal
+  length".
+
+## Files
+
+`Statement.lean` (definitions + frozen statements), `Arith`, `Carousel`, `Automata` (union /
+relabel / concatenation of Büchi automata), `StarCons` (the construction and its language),
+`Reals` (binary expansions: r(x) = r(x') ⇔ equal or u01^ω/u10^ω), `Geom` (closedness, the map
+to the model, validity), `Cut` (the cut-point invariant), `Stars`, `Lemma2`, `Computab`,
+`StarSpace`, `Main`, `Check`, `Sanity`; about 3100 lines in all.
+
+Build: `lake build` (Mathlib is reused through the symlink `.lake/packages`, not rebuilt), then
+`lake env lean Axioms.lean`.

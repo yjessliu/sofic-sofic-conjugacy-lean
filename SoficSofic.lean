@@ -1,0 +1,15 @@
+import SoficSofic.Statement
+import SoficSofic.Arith
+import SoficSofic.Carousel
+import SoficSofic.Automata
+import SoficSofic.StarCons
+import SoficSofic.Reals
+import SoficSofic.Geom
+import SoficSofic.Cut
+import SoficSofic.Stars
+import SoficSofic.Lemma2
+import SoficSofic.Computab
+import SoficSofic.StarSpace
+import SoficSofic.Main
+import SoficSofic.Check
+import SoficSofic.Sanity
