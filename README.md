@@ -49,7 +49,19 @@ sofic/sofic presentation S₀ such that:
 "Computable", "recursively enumerable" and "many-one reducible" are Mathlib's own notions
 (`Computable`, `REPred`, `ManyOneReducible`).
 
+**Validity is part of these sets.** The sets above contain only *valid* presentations, so one
+might worry that the hardness comes from recognising validity rather than conjugacy. It does
+not. Validity of a code is decidable: it asks that Z ∩ Y² be reflexive, symmetric and transitive
+on Y, and each of these is an inclusion between sofic shifts, which can be checked. Moreover, the
+reduction built in `main_generic` (`Main.lean`) outputs only valid codes, so the hardness is
+about conjugacy among valid systems. Neither of these two facts is stated as a separate theorem
+in Lean; the second is visible in the proof of `main_generic`, and the first is a remark.
+
 The steps that the entry proves itself are separate theorems:
+
+Numbering: the "Lemma 1", "Lemma 2" and "Section 5" below are Lemma 3 (carousels determine the
+space), Lemma 4 (stars) and Section 4.3 (from equivalence structures to compact automatic spaces)
+of the posted write-up, aiXiv:2612.02321. "Theorem 1" is the same in both.
 
 Convention: the names without a prime (`main_Z`, ...) are the frozen statements in
 `Statement.lean`, whose bodies are `sorry`. The proofs are the primed names (`main_Z'`, ...),
