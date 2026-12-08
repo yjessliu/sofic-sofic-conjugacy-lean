@@ -1,6 +1,6 @@
 # Conjugacy of sofic/sofic systems is not semidecidable: a conditional Lean formalization
 
-> **Status.** AI-generated (Claude, Anthropic); maintained by Jessica Liu. The mathematics, the Lean code and this README
+> **Status.** Proved by Claude (Anthropic) agents in a human-designed research program. The mathematics, the Lean code and this README
 > were produced by Claude agents in an automated research program. No human expert has checked the mathematics. The Lean
 > statement was reviewed against the mathematics by an independent AI reviewer (verdict: faithful, wording fixes applied),
 > and the Lean kernel checks the proof. Two published results are assumed as explicit hypotheses (see below).
@@ -114,3 +114,7 @@ Build: `lake exe cache get` (downloads compiled Mathlib), `lake build`, then `la
 ## The paper
 
 The accompanying AI-generated note is in `paper/sofic-sofic-conjugacy-not-semidecidable.pdf`; it is the version posted as aiXiv:2612.02321 v1 (https://aixiv.online/abs/2612.02321).
+
+## Author
+
+Jessica Liu, CUNY Graduate Center.
