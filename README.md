@@ -110,3 +110,7 @@ to the model, validity), `Cut` (the cut-point invariant), `Stars`, `Lemma2`, `Co
 `StarSpace`, `Main`, `Check`, `Sanity`; about 3100 lines in all.
 
 Build: `lake exe cache get` (downloads compiled Mathlib), `lake build`, then `lake env lean Axioms.lean`.
+
+## The paper
+
+The accompanying AI-generated note is in `paper/sofic-sofic-conjugacy-not-semidecidable.pdf`; it is the version posted as aiXiv:2612.02321 v1 (https://aixiv.online/abs/2612.02321).
