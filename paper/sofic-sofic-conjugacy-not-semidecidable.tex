@@ -1,0 +1,689 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+% Theorem-like environments. Theorems and lemmas share one counter
+% (Theorem 1, Theorem 2, Lemma 3, Lemma 4, Theorem 5).
+% Definitions, examples and remarks have their own counters.
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Boxes (house style): blue definitions, green examples, violet cited inputs,
+% orange main result, grey "in words" and "idea of the proof" asides.
+\tcolorboxenvironment{definition}{colback=blue!4,colframe=blue!45!black,boxrule=0.5pt,arc=2pt,breakable}
+\tcolorboxenvironment{example}{colback=green!3,colframe=green!35!black,boxrule=0.4pt,arc=2pt,breakable}
+\newtcolorbox{citedinput}{colback=violet!4,colframe=violet!60!black,boxrule=0.6pt,arc=2pt,breakable}
+\newtcolorbox{keyresult}{colback=orange!5,colframe=orange!70!black,boxrule=0.8pt,arc=2pt}
+\newtcolorbox{inwords}{colback=gray!8,colframe=gray!35,boxrule=0.3pt,arc=1pt,fontupper=\small,breakable,before upper={\textbf{In words.}\ }}
+\newtcolorbox{proofidea}{colback=gray!8,colframe=gray!35,boxrule=0.3pt,arc=1pt,fontupper=\small,breakable,before upper={\textbf{Idea of the proof.}\ }}
+\newcommand{\status}[1]{\par\noindent{\small\textsf{Status: #1}}\par\nopagebreak}
+
+\newcommand{\statusbox}[1]{\begin{center}\fbox{\begin{minipage}{0.94\linewidth}\small #1\end{minipage}}\end{center}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\LR}[1]{\overset{\leftrightarrow}{#1}}
+\newcommand{\RR}[1]{\overset{\rightarrow}{#1}}
+\newcommand{\cE}{\mathcal{E}}
+
+\title{Conjugacy of sofically presented dynamical systems is not semidecidable}
+\author{Jessica Liu\thanks{Proved and written by Claude (Anthropic) agents; see the status box.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A sofic shift is the set of label sequences of the infinite paths in a finite edge-labelled graph, with the shift map. In arXiv:2105.06767, Kopra and Salo introduced sofic/sofic systems: quotients of a sofic shift by an equivalence relation that is itself a sofic shift. They proved that conjugacy of these systems (existence of a homeomorphism commuting with the dynamics) is undecidable, and asked whether it is semidecidable, whether some algorithm halts exactly on the pairs of conjugate systems; the question is also Q61569144 on Salo's open-problems page. The answer is no: for actions of the integers and the natural numbers, conjugacy of sofic/sofic systems is $\Pi^0_1$-hard (at least as hard as any problem whose complement is semidecidable), even for conjugacy to one fixed system. The proof uses two published results. Kuske, Liu and Lohrey showed that isomorphism of automatic equivalence structures (equivalence relations recognized by finite automata) is $\Pi^0_1$-hard. We turn such a structure, when all its classes are finite, into a compact space described by finite automata: one star for each class, with twice as many arms as the class has elements, the stars accumulating at a single extra point. Kopra and Salo's carousel construction turns this space into a sofic/sofic system, and we prove that two carousels are conjugate exactly when the spaces are homeomorphic. Proved by Claude agents (in a human-designed research program); checked by AI referees and by a Lean 4 formalization that assumes only the two published results (https://github.com/yjessliu/sofic-sofic-conjugacy-lean); not checked by a human expert.
+\end{abstract}
+
+\statusbox{%
+\textbf{Result.} Conjugacy of sofic/sofic systems is not semidecidable (Theorem~\ref{thm:main}), answering a
+question of Kopra and Salo. Proved by Claude agents (in a human-designed research program).\\
+\textbf{Lean.} Conditional formalisation in Lean 4 + Mathlib, \url{https://github.com/yjessliu/sofic-sofic-conjugacy-lean}:
+everything is proved except the two published inputs (Kuske--Liu--Lohrey's hardness theorem and Kopra--Salo's
+carousel theorem), which are explicit hypotheses; only Lean's standard axioms are used, and an independent AI
+review found the Lean statement faithful.\\
+\textbf{Checking.} Checked by the Lean formalization above and by AI referees (Claude models); no human expert has checked it (Section~\ref{sec:checked}).\\
+\textbf{Novelty.} No earlier answer was found, and the question was listed as open by Kopra and Salo and on Salo's
+open-problems page (Section~\ref{sec:novelty}).
+}
+
+%=====================================================================
+\section{Introduction}\label{sec:intro}
+
+Kopra and Salo \cite{KS} introduced a large class of dynamical systems that can still be written down by finite
+data: take a sofic shift (a space of sequences described by a finite labelled graph) and glue some of its points
+together according to an equivalence relation that is itself described by a finite automaton. They called these
+\emph{sofic/sofic systems}. They proved that one cannot decide by an algorithm whether two such systems are
+conjugate (the same up to a change of coordinates), and asked whether one can at least \emph{semidecide} it:
+is there a search procedure that halts exactly when the two systems are conjugate? We show that the answer is
+\emph{no}. This matters because, for many classes in symbolic dynamics, conjugacy is semidecidable: a conjugacy,
+when it exists, is given by finite data and can be found by search. The result says that sofic/sofic systems are
+beyond that kind of search, even when one of the two systems is fixed in advance.
+
+\begin{keyresult}
+\textbf{Main result, informally.} Fix the acting monoid to be the integers or the natural numbers. There is
+one particular sofic/sofic system $\mathcal S_0$ such that no algorithm can list exactly the presentations of
+systems conjugate to $\mathcal S_0$. In fact the problem ``is this system conjugate to $\mathcal S_0$?'' is at least
+as hard as the problem ``does this polynomial equation have \emph{no} solution in positive integers?''.
+The precise statement is Theorem~\ref{thm:main}.
+\end{keyresult}
+
+\paragraph{How the proof goes, in one paragraph.} The proof uses two published results from different areas. From symbolic dynamics, Kopra and Salo show how to turn a \emph{compact automatic space} (a
+compact space described by finite automata) into a sofic/sofic system, called its \emph{carousel}. From the
+theory of automatic structures, Kuske, Liu and Lohrey \cite{KLL} show that isomorphism of \emph{automatic
+equivalence structures} is hard. We connect the two by turning an equivalence structure into a space made of
+stars, one star for each class, and we check that no information is lost at either step. Figure~\ref{fig:chain}
+shows the chain.
+
+\paragraph{Reading guide.}
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+If you want \dots & read \dots\\
+\midrule
+the question and its exact wording & Section~\ref{sec:question}\\
+the notions needed for the statement, with examples & Section~\ref{sec:background}\\
+the precise result & Section~\ref{sec:result}\\
+the proof & Section~\ref{sec:proof}\\
+how this was checked, including the Lean formalisation & Section~\ref{sec:checked}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The question as posed}\label{sec:question}
+The question appears in two places.
+\begin{quote}
+\emph{``Is the conjugacy of sofic/sofic systems semidecidable?''} \hfill \cite[Questions section, first question]{KS}
+\end{quote}
+It is followed in \cite{KS} by: \emph{``Semi-deciding the conjugacy of sofically presented systems is at least as hard as
+semi-deciding the homeomorphism of two given simplicial complexes. We do not know if this is semi-decidable [MO].
+If these problems are not semidecidable, one can ask how high conjugacy relation of sofic/sofic systems lies in
+the lightface hierarchy.''}
+\begin{quote}
+\emph{``(Q61569144) Is topological conjugacy of $\frac{\mathrm{sofic}}{\mathrm{sofic}}$-systems [Kopra-Salo, 2021]
+semidecidable?''}\hfill \cite{SaloPage}
+\end{quote}
+Kopra and Salo prove that conjugacy of such systems is undecidable (by reduction from homeomorphism of simplicial
+complexes), and that conjugacy is semidecidable for the subclass where the equivalence relation is of finite type.
+Our answer (no) also gives a first answer to their follow-up: the conjugacy relation lies at least at level
+$\Pi^0_1$ of the arithmetical hierarchy. We give no upper bound.
+
+The question was open: it is the first question of the Questions section of \cite{KS} (arXiv, May 2021), no
+journal version of \cite{KS} was found, and the authors' copy still contains it; and it was listed as open on
+Salo's page in a snapshot of 14 August 2026 and again when re-checked on 6 December 2026.
+
+%=====================================================================
+\section{Background, with examples}\label{sec:background}
+
+This section introduces, in order, the objects that appear in the statement and in the proof: sofic shifts and
+sofic/sofic systems (\S\ref{ssec:sofic}), conjugacy (\S\ref{ssec:conj}), semidecidability and $\Pi^0_1$-hardness
+(\S\ref{ssec:semidec}), compact automatic spaces and carousels (\S\ref{ssec:carousel}), and automatic equivalence
+structures (\S\ref{ssec:aes}). We follow \cite{KS} and \cite{KLL}. Throughout, $M$ denotes the acting monoid, and
+$M$ is either $\N=\{0,1,2,\dots\}$ or $\Z$. A table of notation closes the section.
+
+\subsection{Sofic shifts and sofic/sofic systems}\label{ssec:sofic}
+Symbolic dynamics studies spaces of sequences with the shift map. To have a decision problem at all, the spaces
+must be given by finite data; sofic shifts are the spaces that a finite labelled graph describes.
+
+\begin{definition}[Sofic shift]
+Let $\Sigma$ be a finite alphabet. The space $\Sigma^M$ of sequences $y=(y_i)_{i\in M}$ carries the product
+topology and the shift $(\sigma y)_i=y_{i+1}$. A \emph{sofic shift} $Y\subset\Sigma^M$ is the set of label
+sequences of the $M$-indexed paths in some finite directed graph whose edges are labelled by letters of $\Sigma$.
+\end{definition}
+
+\begin{example}[At most one $1$]\label{ex:oneone}
+Take $\Sigma=\{0,1\}$ and a graph with two vertices $u,v$: a loop at $u$ labelled $0$, an edge $u\to v$ labelled
+$1$, and a loop at $v$ labelled $0$. A path stays at $u$, stays at $v$, or crosses from $u$ to $v$ once, so its
+labels contain at most one $1$. Hence the sofic shift is the set of sequences with at most one $1$. Check on words
+of length $3$: the words that occur are $000$, $001$, $010$, $100$, and the four words $011,101,110,111$ do not.
+(This shift is sofic but not of finite type: it forbids $10^k1$ for every $k$.)
+\end{example}
+
+Kopra and Salo go one step further and glue points of a sofic shift together, using a relation that is also
+described by a finite graph. This produces many more spaces (for instance arcs, stars and spheres), while keeping
+a finite description.
+
+\begin{definition}[Sofic/sofic system {\cite{KS}}]\label{def:sofsof}
+A \emph{sofic/sofic system} is given by a sofic shift $Y\subset\Sigma^M$ and a sofic shift
+$Z\subset(\Sigma^2)^M$ such that $Z\cap Y^2$ is an equivalence relation on $Y$. (A sequence of pairs is read as a
+pair of sequences.) The system $Y/Z$ has as points the equivalence classes, with the quotient topology and the
+action $m[y]=[my]$. (It is a compact metrizable $M$-system.) The finite automata describing $Y$ and $Z$ form a
+\emph{presentation}.
+\end{definition}
+
+\begin{example}[Two extreme quotients]\label{ex:sofsof}
+Let $Y$ be the shift of Example~\ref{ex:oneone}. If $Z$ is the set of all sequences of pairs with letters in
+$\{(0,0),(1,1)\}$ (a full shift on two letters, hence sofic), then $Z\cap Y^2$ is the diagonal, nothing is glued,
+and $Y/Z=Y$. For $M=\Z$ its points are the sequences $e_n$ with a single $1$ at position $n$, one for each
+$n\in\Z$, and the all-zero sequence $o$; the shift moves the $1$ one step to the left, $\sigma e_n=e_{n-1}$, and
+$e_n\to o$ as $|n|\to\infty$. At the other extreme, if $Z=(\Sigma^2)^M$, every two points are glued and $Y/Z$ is
+a single point.
+\end{example}
+
+\subsection{Conjugacy}\label{ssec:conj}
+Two presentations may describe ``the same'' system in different coordinates. Conjugacy is the notion of sameness.
+
+\begin{definition}[Conjugacy]
+Two $M$-systems are \emph{conjugate} if there is a homeomorphism between them commuting with the actions.
+\end{definition}
+
+\begin{example}[One arrival point versus two]\label{ex:conj}
+Take $M=\N$. Let $Y_1\subset\{0,1\}^\N$ be the one-sided sequences with at most one $1$, and
+$Y_2\subset\{0,1,2\}^\N$ the one-sided sequences with at most one nonzero letter, both with the diagonal relation
+of Example~\ref{ex:sofsof}. In each, the all-zero sequence $o$ is the only fixed point of $\sigma$. The points
+$y\ne o$ with $\sigma y=o$ are $1000\cdots$ in $Y_1$, and $1000\cdots$ and $2000\cdots$ in $Y_2$. A conjugacy would
+map the unique fixed point to the unique fixed point and so would map the first set bijectively onto the second;
+since $1\ne2$, the systems are not conjugate. (Lemma~\ref{lem:carousel} below rests on this kind of argument.)
+\end{example}
+
+\subsection{Semidecidability and $\Pi^0_1$-hardness}\label{ssec:semidec}
+Many conjugacy problems are semidecidable for a simple reason: a conjugacy, when it exists, is given by finite data
+(for shifts of finite type, a block map and its inverse), so a program can search through all candidates and halt
+when it finds one. To show that \emph{no} such search exists, one shows that the problem is at least as hard as a
+problem whose ``yes'' answers can never be certified by a finite search.
+
+\begin{definition}[Semidecidable, $\Pi^0_1$, reductions]
+All inputs below (polynomials, automata, presentations) are finite objects, coded as finite strings.
+A set $S$ of inputs is \emph{semidecidable} (also: $\Sigma^0_1$, or recursively enumerable) if some algorithm,
+run on an input $s$, halts if and only if $s\in S$. The set $S$ is $\Pi^0_1$ if its complement is semidecidable.
+A \emph{many-one reduction} from $S$ to $T$ is a computable function $f$, defined on every input, with
+$s\in S\iff f(s)\in T$. A set $T$ is \emph{$\Pi^0_1$-hard} if every $\Pi^0_1$ set has a many-one reduction to $T$;
+since reductions compose, it suffices that one $\Pi^0_1$-complete set does.
+\end{definition}
+
+A $\Pi^0_1$-hard set $T$ is never semidecidable. Indeed, take a $\Pi^0_1$-complete set $S$ with a reduction $f$
+to $T$. If $T$ were semidecidable, then running its algorithm on $f(s)$ would semidecide $S$; so $S$ would be both
+$\Sigma^0_1$ and $\Pi^0_1$, hence decidable, which a $\Pi^0_1$-complete set is not. This is the last step of the
+proof of Theorem~\ref{thm:main}.
+
+\begin{example}[Polynomials that are never equal]\label{ex:poly}
+For two polynomials $p_1,p_2$ with natural-number coefficients in $k$ variables, consider the property ``$p_1$ and
+$p_2$ take different values at every point of $\N_+^k$'', where $\N_+=\{1,2,3,\dots\}$. Its complement, ``they
+agree somewhere'', is semidecidable: try the points of $\N_+^k$ one by one and halt at the first agreement. For
+$p_1=x_1x_2$ and $p_2=x_1+x_2$ the search halts at $(2,2)$, where both equal $4$ (at $(1,1)$ the values are $1$ and
+$2$). For $p_1=x_1$ and $p_2=x_1+x_2$ the difference is $x_2\ge1$, so the search never halts: this pair is
+``never equal''. By Matiyasevich's theorem the set of never-equal pairs is $\Pi^0_1$-complete (Theorem~\ref{thm:KLL}).
+\end{example}
+
+\subsection{Compact automatic spaces and carousels}\label{ssec:carousel}
+To build hard sofic/sofic systems we need a supply of spaces that finite automata can describe, and a way to turn
+a space into a system. Compact automatic spaces are the first; carousels are the second.
+
+\begin{definition}[Compact automatic space {\cite[Section ``Automatic spaces'']{KS}}]
+A set $Y\subset\Gamma^\N$ is \emph{$\omega$-regular} if it is recognized by a B\"uchi automaton. A relation
+$Z\subset(\Gamma^\N)^2$ is \emph{$\omega$-automatic} if the set of letter-by-letter pairings
+$((y_0,y'_0),(y_1,y'_1),\dots)$ of its pairs is $\omega$-regular. A \emph{compact automatic space} is a space
+$Y/Z$ with $Y$ closed and $\omega$-regular and $Z\subset Y^2$ a closed $\omega$-automatic equivalence relation.
+\end{definition}
+
+Throughout, for $x\in\{0,1\}^\N$ we write $r(x)=\sum_ix_i2^{-i-1}\in[0,1]$ for the number with binary expansion
+$0.x_0x_1x_2\cdots$.
+
+\begin{example}[The unit interval]\label{ex:interval}
+Take $\Gamma=\{0,1\}$, $Y=\{0,1\}^\N$ and $Z=\{(x,x'):r(x)=r(x')\}$. Then $Y/Z$ is the interval $[0,1]$: the only
+gluing is between the two binary expansions of a dyadic rational. For example $r(1000\cdots)=\tfrac12$ and
+$r(0111\cdots)=\sum_{i\ge1}2^{-i-1}=\tfrac12$, and $r(0100\cdots)=\tfrac14=\sum_{i\ge2}2^{-i-1}=r(00111\cdots)$.
+The relation $r(x)=r(x')$ is closed and $\omega$-automatic; \cite{KS} use it under the name $A_{\mathrm{req}}$.
+\end{example}
+
+A carousel lays copies of a space $X$ along the integers, lets the action move them along one step at a time,
+and adds a single point at infinity so that the result is compact.
+
+\begin{definition}[Carousels {\cite{KS}}]
+For a compact space $X$, the \emph{carousels} of \cite{KS} are
+$\LR X=(X\times\Z)\cup\{\infty\}$ (one-point compactification) with $s(x,n)=(x,n-1)$, $s(\infty)=\infty$, a
+$\Z$-system; and $\RR X=(X\times\N)\cup\{\infty\}$ with $s(x,n+1)=(x,n)$, $s(x,0)=s(\infty)=\infty$, an
+$\N$-system.
+\end{definition}
+We call $X\times\{n\}$ the \emph{level} $n$ of the carousel.
+
+\begin{example}[Carousel of a point]\label{ex:carpoint}
+Let $X$ be a single point $\{\ast\}$. Then $\LR X$ is the system $Y/Z$ of Example~\ref{ex:sofsof}: send
+$(\ast,n)$ to $e_n$ and $\infty$ to $o$; the rule $s(\ast,n)=(\ast,n-1)$ matches $\sigma e_n=e_{n-1}$, and
+$(\ast,n)\to\infty$ matches $e_n\to o$. Likewise $\RR X$ is the system $Y_1$ of Example~\ref{ex:conj}, with
+$(\ast,n)$ sent to $0^n10^\infty$, and $\RR{X'}$ for a two-point space $X'$ is $Y_2$. So Example~\ref{ex:conj}
+shows that the carousels of a one-point and a two-point space are not conjugate.
+\end{example}
+
+\subsection{Automatic equivalence structures}\label{ssec:aes}
+The source of hardness lies in a different area: equivalence relations on words that finite automata can
+recognize. Up to isomorphism, an equivalence relation on a countable set is described by how many classes it has
+of each size, and Kuske, Liu and Lohrey show that this count is hard to compare.
+
+\begin{definition}[Automatic equivalence structure {\cite{KLL}}]
+An \emph{automatic equivalence structure} $(D,E)$ has a regular language $D\subset\Sigma^*$ and an
+equivalence relation $E\subset D^2$ recognized by a synchronous two-tape automaton (the shorter word padded). For
+$n\in\N\cup\{\aleph_0\}$, $h_E(n)$ is the number of classes of size $n$; and $(D,E)\cong(D',E')$ iff $h_E=h_{E'}$.
+\end{definition}
+
+\begin{example}[Words of equal length]\label{ex:aes}
+Let $D=\{a,b\}^*$, and let two words be equivalent when they have the same length. A two-tape automaton reads the
+two words letter by letter, with a padding symbol after the end of the shorter one, and accepts if no padding
+symbol appears. The classes are the sets of words of length $\ell$, of size $2^\ell$: for $\ell=2$ the class is
+$\{aa,ab,ba,bb\}$, of size $4$. So $h_E(2^\ell)=1$ for each $\ell\ge0$, and $h_E(n)=0$ for every other $n$, including
+$n=\aleph_0$. All classes are finite, equivalent words have equal length, and $D$ is infinite; these are the three
+properties used in Section~\ref{sec:AE}.
+\end{example}
+
+\paragraph{Notation.} Each object has one name. Local notation of Section~\ref{sec:AE} is flagged there.
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Symbol & Meaning & See\\
+\midrule
+$M$ & acting monoid, $\N$ or $\Z$ & \S\ref{sec:background}\\
+$Y/Z$ & sofic/sofic system, or compact automatic space & Def.~\ref{def:sofsof}, \S\ref{ssec:carousel}\\
+$r(x)$ & the real number with binary digits $x$ & \S\ref{ssec:carousel}\\
+$\LR X$, $\RR X$ & carousels of a space $X$, with map $s$ & \S\ref{ssec:carousel}\\
+$(D,E)$, $h_E$ & automatic equivalence structure, its class-size count & \S\ref{ssec:aes}\\
+$A_E$ & space of stars built from $(D,E)$ & \S\ref{sec:AE}\\
+$S_C$ & star of the class $C$ inside $A_E$ & \S\ref{sec:AE}\\
+$\cE(p_1,p_2)$, $\cE_{\mathrm{Good}}$, $\cE_0$ & structures of Kuske--Liu--Lohrey & \S\ref{sec:KLL}\\
+$\mathcal S_0$ & the fixed system of Theorem~\ref{thm:main} & \S\ref{sec:result}\\
+\bottomrule
+\end{tabular}
+\end{center}
+The letters $Y,Z$ are used both for sofic/sofic systems (sets of $M$-indexed sequences) and for compact automatic
+spaces (sets of one-sided sequences); which one is meant is always clear from the section.
+
+%=====================================================================
+\section{Result}\label{sec:result}
+With the notions of Section~\ref{sec:background} in place, here is the precise statement.
+
+\status{proved here, given the two cited inputs (Theorems~\ref{thm:KS} and~\ref{thm:KLL}).}
+\begin{keyresult}
+\begin{theorem}\label{thm:main}
+Let $M=\Z$ or $M=\N$. There is a fixed sofic/sofic $M$-system $\mathcal S_0$ such that the set of presentations of
+sofic/sofic $M$-systems conjugate to $\mathcal S_0$ is $\Pi^0_1$-hard. In particular, conjugacy of sofic/sofic
+systems is not semidecidable, and neither is conjugacy to $\mathcal S_0$.
+\end{theorem}
+\end{keyresult}
+\begin{inwords}
+There is an algorithm that turns any pair of polynomials into a presentation of a sofic/sofic system, in such a way
+that the system is conjugate to one fixed system $\mathcal S_0$ exactly when the two polynomials never take equal
+values on positive integers. Since ``never equal'' cannot be semidecided, neither can ``conjugate to
+$\mathcal S_0$'', and so neither can conjugacy of two given systems.
+\end{inwords}
+So the answer to the question is \emph{no}, and the conjugacy relation lies at least at level $\Pi^0_1$ of the
+arithmetical hierarchy. We do not determine an upper bound.
+
+%=====================================================================
+\section{Proof}\label{sec:proof}
+
+\begin{proofidea}
+Hardness is imported from automatic equivalence structures, where isomorphism means ``same number of classes of
+each size''. (1) Turn an equivalence structure into a compact space made of stars, one star per class, with twice
+as many arms as the class has elements, all accumulating at one extra point; two such spaces are homeomorphic
+exactly when the class-size counts agree (Lemma~\ref{lem:stars}). (2) Turn the space into a dynamical system by the
+carousel of Kopra and Salo, which is sofically presented (Theorem~\ref{thm:KS}); two carousels are conjugate exactly
+when the spaces are homeomorphic (Lemma~\ref{lem:carousel}). (3) Feed in the hard instances of Kuske, Liu and
+Lohrey (Theorem~\ref{thm:KLL}), checking that they satisfy what step (1) needs.
+\end{proofidea}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  box/.style={draw,rounded corners,align=center,font=\small,text width=2.9cm,inner sep=4pt},
+  lab/.style={font=\scriptsize,above,align=center}]
+\node[box] (P) {pair of polynomials\\$(p_1,p_2)$};
+\node[box,right=1.15cm of P] (E) {equivalence\\structure\\$\cE(p_1,p_2)$};
+\node[box,right=1.15cm of E] (A) {space of stars\\$A_{\cE(p_1,p_2)}$};
+\node[box,right=1.15cm of A] (S) {sofic/sofic system\\$\LR{A_{\cE(p_1,p_2)}}$};
+\draw[->] (P) -- node[lab] {Thm~\ref{thm:KLL}} (E);
+\draw[->] (E) -- node[lab] {\S\ref{sec:AE}} (A);
+\draw[->] (A) -- node[lab] {Thm~\ref{thm:KS}} (S);
+\node[font=\small,below=0.25cm of P] (P2) {never equal};
+\node[font=\small,below=0.25cm of E] (E2) {$\cong\cE_0$};
+\node[font=\small,below=0.25cm of A] (A2) {$\cong A_{\cE_0}$};
+\node[font=\small,below=0.25cm of S] (S2) {conjugate to $\mathcal S_0$};
+\draw[<->] (P2) -- node[lab] {Thm~\ref{thm:KLL}} (E2);
+\draw[<->] (E2) -- node[lab] {Lem~\ref{lem:stars}} (A2);
+\draw[<->] (A2) -- node[lab] {Lem~\ref{lem:carousel}} (S2);
+\end{tikzpicture}
+\caption{The reduction. Top row: each arrow is a computable construction, labelled by the result that provides it.
+Bottom row: each property holds for the object above it exactly when the next one does, by the result labelled
+on the arrow. For $M=\N$ replace $\LR{\ }$ by $\RR{\ }$.}
+\label{fig:chain}
+\end{figure}
+
+\paragraph{Roadmap.} The subsections follow the steps of the idea box, starting from the dynamical end.
+\begin{enumerate}
+\item Known input A \cite{KS} (\S\ref{ssec:inputA}): from a compact automatic space $X$ one computes sofic/sofic presentations of $\LR X$
+and $\RR X$.
+\item Lemma~\ref{lem:carousel} (new; \S\ref{ssec:carousel-lemma}): $\LR A\cong\LR B$ as systems iff $A\cong B$ as spaces; same for
+$\RR{}$.
+\item Construction (\S\ref{sec:AE}): an automatic equivalence structure $E$ with all classes finite gives a compact automatic space
+$A_E$: a one-point compactification of disjoint stars, one star with $2|C|$ arms for each class $C$.
+\item Lemma~\ref{lem:stars}: $A_E\cong A_{E'}$ iff $E\cong E'$.
+\item Known input B \cite{KLL} (\S\ref{sec:KLL}): isomorphism to a fixed automatic equivalence structure is $\Pi^0_1$-hard, and the
+hard instances have only finite classes.
+\end{enumerate}
+
+\subsection{Known input A: carousels are sofically presented}\label{ssec:inputA}
+The first input says that the carousel of a compact automatic space is a sofic/sofic system, and that a
+presentation can be computed. This is what makes our reduction land in the class of systems the question is about.
+
+\status{see \cite{KS}; the effectiveness is read off the published proof.}
+\begin{citedinput}
+\begin{theorem}[{\cite[Theorem ``leftrightsystem'', Section ``Automatic spaces'']{KS}}]\label{thm:KS}
+If $X$ is a compact automatic space, then $\LR X$ and $\RR X$ are sofic/sofic systems; moreover (effective by the proof in \cite{KS}) presentations are
+computed from automata for $X$.
+\end{theorem}
+\end{citedinput}
+\begin{inwords}
+Given automata that describe a compact space, one can write down automata that describe its carousels.
+\end{inwords}
+The proof in \cite{KS} is an explicit automaton construction (configurations ${}^\infty\$x$, with a separator symbol \$ not in the alphabet of $X$, and $x$ read after the
+last separator; the relation checks that the last separator is at the same position and that the tails are
+related). It uses
+only that $X$ is closed and $\omega$-regular and that the relation is closed and $\omega$-automatic; connectedness
+of $X$ is used in \cite{KS} only in a later step, which Lemma~\ref{lem:carousel} replaces. This matters for us,
+because the spaces we feed in (Section~\ref{sec:AE}) are far from connected.
+
+\subsection{Carousels determine the space}\label{ssec:carousel-lemma}
+For the reduction to be faithful, conjugacy of carousels must be the same as homeomorphism of the underlying
+spaces. One direction is a direct construction. For the other, the dynamics singles out the point $\infty$, and
+from there one can read off a copy of the space; Example~\ref{ex:conj} was the simplest case.
+
+\status{proved here.}
+\begin{lemma}\label{lem:carousel}
+For nonempty compact metrizable $A,B$: $\LR A\cong\LR B$ (as $\Z$-systems) iff $A\cong B$; and
+$\RR A\cong\RR B$ (as $\N$-systems) iff $A\cong B$.
+\end{lemma}
+\begin{inwords}
+The carousel loses no information about the space: two carousels are conjugate exactly when the spaces they are
+built from are homeomorphic.
+\end{inwords}
+\begin{proof}
+($\Leftarrow$) Given a homeomorphism $h:A\to B$, put $\Phi(a,n)=(h(a),n)$, $\Phi(\infty)=\infty$. It is a
+bijection commuting with $s$. It is continuous at $\infty$: a neighbourhood of $\infty$ in $\LR B$ contains the
+complement of a compact $K\subset B\times\Z$; such a $K$ lies in finitely many levels, so $\Phi^{-1}(K)$ is compact.
+(Continuity elsewhere is clear, since $\Phi$ maps each level homeomorphically to a level.) A
+continuous bijection from a compact space to a Hausdorff space is a homeomorphism. The same map works for $\RR{}$.
+
+($\Rightarrow$, $\Z$) The point $\infty$ is the only fixed point of $\LR A$, so a conjugacy $\varphi$ fixes it.
+The level $A\times\{0\}$ is compact and open, so $\varphi(A\times\{0\})$ is a compact subset of $B\times\Z$ and
+therefore meets only finitely many levels. Write $\varphi(a,0)=(\psi(a),\nu(a))$ with $\psi:A\to B$ continuous and
+$\nu:A\to\Z$ locally constant. As $\varphi$ commutes with the invertible map $s$, we get
+$\varphi(a,n)=(\psi(a),\nu(a)+n)$. The map $\psi$ is onto: if $(b,0)=\varphi(a,n)$ then $\psi(a)=b$. It is
+one-to-one: if $\psi(a)=\psi(a')=b$ then $\varphi(a,-\nu(a))=(b,0)=\varphi(a',-\nu(a'))$, so $a=a'$. Hence $\psi$ is
+a continuous bijection from a compact space to a Hausdorff space, that is, a homeomorphism. (Note that $\varphi$
+need not preserve levels; this is why the shift $\nu$ appears.)
+
+($\Rightarrow$, $\N$) Again $\infty$ is the only fixed point, and the level $0$ is singled out by the dynamics:
+$A\times\{0\}=s^{-1}(\infty)\setminus\{\infty\}$. So a conjugacy $\varphi$ restricts to a homeomorphism
+$A\times\{0\}\to B\times\{0\}$.
+\end{proof}
+In this proof, compactness is used in ($\Rightarrow$) to see that $\varphi(A\times\{0\})$ meets only finitely many
+levels, and in both directions through the fact that a continuous bijection from a compact space to a Hausdorff
+space is a homeomorphism.
+
+\subsection{From equivalence structures to compact automatic spaces}\label{sec:AE}
+This is the one new construction. Given an equivalence structure, we want a compact automatic space whose
+homeomorphism type records exactly the numbers $h_E(n)$. The plan: one arc for each word of $D$, arcs of
+equivalent words glued at their midpoints into a star, and all the stars accumulating at one point $\infty$
+(Figure~\ref{fig:stars}). The work is to check that finite automata can describe the gluing, and that the gluing
+relation is closed.
+
+\paragraph{Standing assumptions.}
+Let $(D,E)$ be an automatic equivalence structure over $\Sigma$ with $D$ infinite, every class finite, and
+\emph{equivalent words of equal length} (all instances used below have these properties). Let
+$\Gamma=\Sigma\sqcup\{\#,0,1\}$; recall $r(x)=\sum_ix_i2^{-i-1}\in[0,1]$ for $x\in\{0,1\}^\N$. The letters $Y,Z$
+are local to this section and denote sets of one-sided sequences over $\Gamma$.
+\begin{itemize}
+\item The sets are $Y_0=\{w\#x: w\in D,\ x\in\{0,1\}^\N\}$ and $Y=\overline{Y_0}=Y_0\sqcup Y_\infty$, where
+$Y_\infty=\{y\in\Sigma^\N:\text{every prefix of }y\text{ is a prefix of a word in }D\}$. The set $Y$ is closed and
+$\omega$-regular (the prefixes of $D$ form a regular language), and $Y_\infty\ne\emptyset$ by K\"onig's lemma since
+$D$ is infinite.
+\item The relation is $Z=\Delta_Y\cup Z_{\mathrm{arc}}\cup Z_{\mathrm{mid}}\cup Y_\infty^2$, where
+\begin{align*}
+Z_{\mathrm{arc}}&=\{(w\#x,w\#x'):w\in D,\ r(x)=r(x')\},\\
+Z_{\mathrm{mid}}&=\{(w\#x,w'\#x'):(w,w')\in E,\ r(x)=r(x')=\tfrac12\}.
+\end{align*}
+The relation $Z_{\mathrm{arc}}$ turns each cylinder $[w\#]$ into an arc $[0,1]$ (it identifies the two binary expansions of a
+dyadic rational, as in Example~\ref{ex:interval}), and $Z_{\mathrm{mid}}$ glues together the midpoints of the arcs of one $E$-class.
+\end{itemize}
+
+\begin{example}[Gluing two arcs]\label{ex:gluing}
+Use the structure of Example~\ref{ex:aes}, where $ab$ and $ba$ are equivalent. The points $ab\#1000\cdots$ and
+$ba\#0111\cdots$ both have $r=\tfrac12$, so the pair lies in $Z_{\mathrm{mid}}$: the midpoint of the arc of $ab$ is
+glued to the midpoint of the arc of $ba$. The points $ab\#0100\cdots$ and $ab\#00111\cdots$ both have
+$r=\tfrac14$, so the pair lies in $Z_{\mathrm{arc}}$; they are the same point of the arc of $ab$. The four arcs of
+the class $\{aa,ab,ba,bb\}$ form a star with $8$ arms.
+\end{example}
+
+We now check, one property at a time, that $Y/Z$ is a compact automatic space.
+
+\emph{The relation $Z$ is an equivalence relation}: the block $Y_\infty^2$ is separate, and composing $Z_{\mathrm{arc}}$ with
+$Z_{\mathrm{mid}}$ only relates points with $r=\frac12$ in one class.
+
+\emph{The relation $Z$ is $\omega$-automatic} (this uses equal lengths): the relation $r(x)=r(x')$ is a closed $\omega$-automatic relation (used in \cite{KS} under the
+name $A_{\mathrm{req}}$). For $Z_{\mathrm{mid}}$, since equivalent words have equal length, the two $\#$ symbols are
+at the same position: run the synchronous automaton of $E$ on $(w,w')$, require acceptance when the $\#$ is read,
+then check that each tail is $10^\omega$ or $01^\omega$ (the two expansions of $\frac12$). Unions of
+$\omega$-regular sets are $\omega$-regular.
+
+\emph{The relation $Z$ is closed} (this uses that classes are finite). Let $(y_k,y'_k)\in Z$ converge to $(y,y')$. If
+$y,y'\in Y_\infty$ the limit is in $Y_\infty^2$. If $y=w\#x\in Y_0$, the cylinder $[w\#]$ is clopen, so
+$y_k=w\#x_k$ for large $k$. If infinitely many pairs lie in $Z_{\mathrm{arc}}$, then $y'_k=w\#x'_k$ and the limit
+$(w\#x,w\#x')$ has $r(x)=r(x')$ by continuity of $r$. If infinitely many lie in $Z_{\mathrm{mid}}$, then
+$y'_k=w'_k\#x'_k$ with $w'_k$ in the finite class of $w$; along a subsequence $w'_k=w'$ is constant, and the limit
+is $(w\#x,w'\#x')$ with $r(x)=r(x')=\frac12$. Diagonal pairs converge to diagonal pairs. The case $y\in Y_\infty$,
+$y'\in Y_0$ is symmetric. (Without finite classes this fails: in an infinite class, a sequence of partners
+$w'_k$ could converge to a point of $Y_\infty$.)
+
+Hence $A_E:=Y/Z$ is a compact automatic space, computed from $(D,E)$.
+
+\paragraph{Shape of $A_E$.} The set $Y_\infty$ collapses to one point $\infty$. For a class $C$, the set
+$U_C=\bigcup_{w\in C}[w\#]$ is clopen and $Z$-saturated, so its image $S_C$ is clopen in $A_E$. Sending $w\#x$ to
+the point at parameter $r(x)$ on the $w$-th of $|C|$ copies of $[0,1]$, glued at their midpoints, is a continuous
+bijection from $U_C/Z$ onto this geometric star, hence a homeomorphism: $S_C$ is a star with $2|C|$ arms (an arc
+if $|C|=1$). So $A_E=\{\infty\}\sqcup\bigsqcup_CS_C$ with each $S_C$ clopen.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\foreach \nn/\xx/\rad in {1/0/0.8, 2/1.9/0.7, 3/3.6/0.55, 4/5.0/0.42, 5/6.1/0.32}{
+  \foreach \k in {1,...,\nn}{
+    \draw[thick] (\xx,0) ++({180*\k/\nn}:\rad) -- ++({180*\k/\nn+180}:{2*\rad});
+  }
+  \node[font=\scriptsize] at (\xx,-1.05) {$|C|=\nn$};
+}
+\node at (6.95,0) {$\cdots$};
+\fill (7.7,0) circle (1.6pt);
+\node[below] at (7.7,-0.05) {$\infty$};
+\end{tikzpicture}
+\caption{The space $A_E$ when $E$ has one class of each size $1,2,3,4,5,\dots$ (as for the one-variable $\cE(x_1)$ in
+Example~\ref{ex:small}): an arc, then stars with $4,6,8,10,\dots$ arms, shrinking and accumulating at the single
+point $\infty$. A class $C$ gives one arc per word, and the arcs are glued at their midpoints.}
+\label{fig:stars}
+\end{figure}
+
+\paragraph{Where the standing assumptions are used.} The assumption that $D$ is infinite gives the point
+$\infty$; the finiteness of classes is used for closedness of $Z$ and again in Lemma~\ref{lem:stars} (no class
+has size $\aleph_0$); equal lengths of equivalent words are used only for the automaton of $Z_{\mathrm{mid}}$.
+
+The next lemma says that $A_E$ remembers the class-size counts and nothing more.
+
+\status{proved here.}
+\begin{lemma}\label{lem:stars}
+Let $(D,E)$, $(D',E')$ be as above. Then $A_E\cong A_{E'}$ iff $h_E=h_{E'}$ (iff $E\cong E'$).
+\end{lemma}
+\begin{inwords}
+Two spaces of stars are homeomorphic exactly when they have the same number of stars with each number of arms,
+that is, when the two equivalence structures have the same number of classes of each size.
+\end{inwords}
+\begin{proof}
+($*$) Every neighbourhood $U$ of $\infty$ contains all but finitely many $S_C$: $A_E\setminus U$ is compact and
+covered by the disjoint open sets $S_C$, so it meets only finitely many.
+
+($\Leftarrow$) Choose a bijection $\beta$ of classes with $|\beta(C)|=|C|$, map each $S_C$ homeomorphically onto
+$S'_{\beta(C)}$, and $\infty\mapsto\infty$. Continuity at $\infty$: by ($*$) in $A_{E'}$, the preimage of a
+neighbourhood of $\infty$ contains $\infty$ and all but finitely many stars, and it is open since each star is
+open. A continuous bijection of compact Hausdorff spaces is a homeomorphism.
+
+($\Rightarrow$) The connected components of $A_E$ are the stars $S_C$ and $\{\infty\}$ (each $S_C$ is connected and
+clopen, so a connected set through $\infty$ meets no $S_C$). A homeomorphism maps components to components. A star
+with $2n$ arms is determined up to homeomorphism by $n$: for $n=1$ it is an arc (removing a point leaves at most
+two components); for $n\ge2$ exactly one point, when removed, leaves $2n$ components. Hence the number of
+components of each type agrees, i.e.\ $h_E(n)=h_{E'}(n)$ for finite $n$; and $h_E(\aleph_0)=h_{E'}(\aleph_0)=0$.
+\end{proof}
+
+\subsection{Known input B: Kuske, Liu and Lohrey}\label{sec:KLL}
+The last ingredient supplies hard instances. Kuske, Liu and Lohrey encode Hilbert's tenth problem into automatic
+equivalence structures: the sizes of the classes are values of polynomials, and a fixed target structure
+$\cE_{\mathrm{Good}}$ is reached exactly when two polynomials never agree.
+
+\status{see \cite{KLL}; the properties (a)--(c) below are read off the published proof and checked here.}
+\begin{citedinput}
+\begin{theorem}[{\cite[Section 3, Proposition ``P-equiv'' and its proof]{KLL}}]\label{thm:KLL}
+There is a computable map sending each pair $(p_1,p_2)$ of nonzero polynomials in $\N[x_1,\dots,x_k]$, $k\ge2$, to
+an automatic equivalence structure $\cE(p_1,p_2)$ such that $\cE(p_1,p_2)\cong\cE_{\mathrm{Good}}$ iff
+$p_1(\bar c)\ne p_2(\bar c)$ for all $\bar c\in\N_+^k$. The set of such ``never equal'' pairs is
+$\Pi^0_1$-complete (by Matiyasevich's theorem).
+\end{theorem}
+\end{citedinput}
+\begin{inwords}
+From two polynomials one computes an automatic equivalence structure that is isomorphic to one fixed structure
+exactly when the polynomials never take equal values at points with positive integer coordinates, and
+``never equal'' is as hard as any $\Pi^0_1$ property.
+\end{inwords}
+Here, for a nonzero polynomial $S$, \cite{KLL} build a nondeterministic automaton $\mathcal A[S]$ with exactly
+$S(\bar c)$ accepting runs on the input encoding $\bar c$; $\cE(S)$ has as domain the accepting runs, two runs being
+equivalent iff they read the same input. With $C(x,y)=(x+y)^2+3x+y$ (injective),
+$\cE(p_1,p_2)$ is the disjoint union of countably many copies of $\cE(S_1)\sqcup\cE(S_2)\sqcup\cE(S_3)$, where
+$S_1=C(p_1,p_2)$, $S_2=C(x_1+x_2,x_1)$, $S_3=C(x_1,x_1+x_2)$; and $\cE_{\mathrm{Good}}$ has $\aleph_0$ classes of
+each size $C(y,z)$ with $y\ne z$ in $\N_+$, and no others.
+
+So the class sizes of $\cE(p_1,p_2)$ are the values $C(y,z)$: those from $S_2$ and $S_3$ cover all pairs $y\ne z$, and
+those from $S_1$ add a forbidden size $C(y,y)$ exactly when $p_1$ and $p_2$ agree somewhere.
+
+\paragraph{Properties we need.} These are where the standing assumptions of Section~\ref{sec:AE} are verified.
+(a) Every class of $\cE(S)$ is finite (its size is the number of accepting runs on one
+input) and runs on the same input have the same length, so equivalent words have equal length; the domain is
+infinite. (b) A concrete presentation of the countable union: domain
+$\{b^m\,t_j\,u: m\ge0,\ j\in\{1,2,3\},\ u\in\mathrm{dom}\,\cE(S_j)\}$ (with $b,t_1,t_2,t_3$ fresh letters), with
+$b^mt_ju$ equivalent to $b^{m'}t_{j'}u'$ iff $m=m'$, $j=j'$ and $u,u'$ are equivalent in $\cE(S_j)$. This is
+automatic (the prefixes $b^mt_j$ align), keeps every class finite, and keeps equivalent words of equal length. So every
+$\cE(p_1,p_2)$, for yes- and no-instances alike, satisfies the hypotheses of Section~\ref{sec:AE}. (c) The fixed
+structure $\cE_0:=\cE(x_1,x_1+x_2)$ is a yes-instance ($x_1\ne x_1+x_2$ on $\N_+$), so $\cE_0\cong\cE_{\mathrm{Good}}$.
+(This is the never-equal pair of Example~\ref{ex:poly}.)
+
+\subsection{Proof of the main theorem}\label{ssec:mainproof}
+Everything is now in place; the proof follows the bottom row of Figure~\ref{fig:chain}.
+
+\paragraph{Proof of Theorem~\ref{thm:main}.} Let $\mathcal S_0=\LR{A_{\cE_0}}$ (for $M=\Z$) or $\RR{A_{\cE_0}}$ (for
+$M=\N$). For every pair $(p_1,p_2)$ as in Theorem~\ref{thm:KLL},
+\begin{align*}
+&\text{$p_1(\bar c)\ne p_2(\bar c)$ for all $\bar c\in\N_+^k$}\\
+&\qquad\iff \cE(p_1,p_2)\cong\cE_0
+\iff A_{\cE(p_1,p_2)}\cong A_{\cE_0}
+\iff \LR{A_{\cE(p_1,p_2)}}\cong\LR{A_{\cE_0}},
+\end{align*}
+by Theorem~\ref{thm:KLL} with (c), Lemma~\ref{lem:stars}, and Lemma~\ref{lem:carousel}. By (b), Section~\ref{sec:AE}
+and Theorem~\ref{thm:KS}, a sofic/sofic presentation of the right-hand system is computable from $(p_1,p_2)$, and
+it is a valid presentation for every input. This is a many-one reduction of a $\Pi^0_1$-complete set to
+conjugacy with $\mathcal S_0$. If conjugacy (or conjugacy with $\mathcal S_0$) were semidecidable ($\Sigma^0_1$), the
+$\Pi^0_1$-complete set would also be $\Sigma^0_1$, hence decidable, which it is not. The same argument with $\RR{}$
+gives $M=\N$. \qed
+
+\smallskip
+Lemma~\ref{lem:carousel} applies because each $A_{\cE}$ is nonempty, compact and metrizable (a quotient of a
+closed set of sequences by a closed equivalence relation).
+
+\begin{example}[small check]\label{ex:small}
+For the one-variable polynomial $S(x_1)=x_1$ (so $k=1$ here, outside the range $k\ge2$ of Theorem~\ref{thm:KLL}), the automaton has $c$ accepting runs on the input encoding $c$, so $\cE(x_1)$ has one class of size
+$c$ for each $c\ge1$, and $A_{\cE(x_1)}$ is the point $\infty$ together with an arc, a 4-armed star, a 6-armed
+star, \dots, accumulating at $\infty$ (Figure~\ref{fig:stars}). For the pairing function: $C(1,2)=14$, $C(2,1)=16$, $C(1,1)=8$; so
+$\cE_{\mathrm{Good}}$ has $\aleph_0$ classes of sizes $14$ and $16$ and none of size $8$, and $A_{\cE_{\mathrm{Good}}}$
+has infinitely many stars with $28$ and with $32$ arms and none with $16$ arms.
+(Arithmetic: $C(1,2)=3^2+3+2$, $C(2,1)=3^2+6+1$, $C(1,1)=2^2+3+1$.)
+\end{example}
+
+%=====================================================================
+\section{Remarks on the source}\label{sec:source}
+Two remarks place the result next to \cite{KS}.
+\begin{remark}
+\cite{KS} relate the question to semidecidability of homeomorphism of simplicial complexes (MathOverflow question
+310458, unanswered when checked on 6 December 2026). The result above does not answer that question: the hardness
+here comes from the countable combinatorics of the underlying space (how many stars of each size), not from
+manifold topology. Whatever the answer to the MathOverflow question, conjugacy of sofic/sofic systems is not
+semidecidable.
+\end{remark}
+\begin{remark}
+Lemma~\ref{lem:carousel} recovers the space $A$ from the dynamics for any compact metrizable $A$, by a method
+different from the one used in the proof of the undecidability theorem of \cite{KS} (infinite connected
+components).
+\end{remark}
+
+%=====================================================================
+\section{How this was checked}\label{sec:checked}
+
+\paragraph{Refereeing.}\label{ssec:referees} The proof is checked by the Lean formalization below, given the two published inputs. In addition, two AI referees (Claude models) each wrote their own proof from the
+statement and the two source papers before reading ours, and both confirmed it (those papers point to the route,
+so this checks the steps rather than giving an independent argument); a third AI referee checked the statements and
+proofs against the sources and found no mathematical error. The numbers in the examples were recomputed in a
+separate accuracy check.
+
+\paragraph{Lean.}\label{sec:lean} The repository \url{https://github.com/yjessliu/sofic-sofic-conjugacy-lean}
+(about 3{,}100 lines; Lean and Mathlib versions pinned) is a conditional formalisation, also produced by Claude
+agents. For $M=\Z$ and for $M=\N$ it proves: if the two hypotheses below hold, there is a valid sofic/sofic
+presentation $\mathcal S_0$ such that the set of valid presentations conjugate to $\mathcal S_0$ is $\Pi^0_1$-hard
+under computable many-one reductions and not recursively enumerable, and conjugacy of valid presentations is not
+semidecidable (computability in the sense of Mathlib). The hypotheses are the two published inputs, stated as Lean
+propositions (not axioms), each in a slightly sharpened form read off the published proof rather than the published
+statement: for Theorem~\ref{thm:KLL}, that the hard structures have equivalent words of equal length; for
+Theorem~\ref{thm:KS}, that a presentation of the carousel is computable. Everything else is proved, including
+Lemmas~\ref{lem:carousel} and~\ref{lem:stars}, the star-space construction and the computability of the reduction.
+There is no \texttt{sorry} outside the frozen statement file (a check file matches its statements against the
+proved primed copies), and the only axioms are Lean's standard \texttt{propext}, \texttt{Classical.choice} and
+\texttt{Quot.sound}. An independent AI reviewer found the Lean statement faithful to Theorem~\ref{thm:main}.
+The Lean route differs in places (a different point at infinity, so $D$ need not be infinite; finite classes
+derived from equal lengths; $\mathcal S_0$ taken from the hypothesis; Lemma~\ref{lem:carousel} for all topological
+spaces; Lemma~\ref{lem:stars} without the counts $h_E$). (The
+README's Lemma~1, Lemma~2 and ``Section~5'' are Lemmas~\ref{lem:carousel},~\ref{lem:stars} and
+Section~\ref{sec:AE} here.) Not formalised: the polynomial encoding, Matiyasevich's theorem and the automaton
+construction of \cite{KS}, which sit inside the hypotheses. That the published proofs give the sharpened forms is
+argued only in this note (Section~\ref{ssec:inputA} and properties (a)--(b) in Section~\ref{sec:KLL}). A sanity file shows
+only that the conditions in the hypotheses can be met, not that the hypotheses are true.
+
+\paragraph{Novelty.}\label{sec:novelty} Searched, with no earlier answer found: \cite{KS} (full source; its
+bibliography has no reference to automatic structures) and \cite{KLL} (Section 3); arXiv phrase searches
+(``sofically presented'', ``automatic spaces'') and recent listings of Salo and Kopra; the three papers citing
+\cite{KS} in Semantic Scholar (titles); Salo's open- and closed-problems pages; MathOverflow question 310458; aiXiv;
+web searches (re-checked on 6 December 2026). Not read: the papers citing \cite{KLL} (the most plausible place for
+an earlier answer); the full Google Scholar and OpenAlex citer lists of \cite{KS}; J.~Kopra's PhD thesis (2019, before
+the question; abstract read). New here: the answer to the question, the construction of Section~\ref{sec:AE}, and
+Lemma~\ref{lem:carousel} for disconnected spaces.
+
+\paragraph{What is not claimed.}\label{ssec:notclaimed}
+Not claimed: any upper bound for conjugacy (the naive bound is $\Sigma^1_1$); anything about homeomorphism of
+sofic/sofic systems (one referee sketched that the same reduction also gives $\Pi^0_1$-hardness of homeomorphism;
+this was not refereed); and whether conjugacy is also $\Sigma^0_1$-hard. The latter might follow from the
+undecidability of recognizing the $5$-sphere that \cite{KS} use, if that undecidability has the right form; we
+have \emph{not verified} this and make no claim. The systems used here have simple dynamics (all the complexity is in
+the underlying space); the question for, e.g., expansive or transitive sofic/sofic systems is not addressed.
+
+\begin{thebibliography}{9}
+\bibitem{KS} J.~Kopra, V.~Salo, Sofically presented dynamical systems, arXiv:2105.06767 (May 2021).
+\bibitem{KLL} D.~Kuske, J.~Liu, M.~Lohrey, The isomorphism problem on classes of automatic structures, LICS 2010, IEEE, 160--169;
+arXiv:1001.2086.
+\bibitem{SaloPage} V.~Salo, list of open problems on his web page, snapshot of 14 August 2026.
+\end{thebibliography}
+\end{document}

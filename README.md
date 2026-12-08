@@ -113,7 +113,7 @@ Build: `lake exe cache get` (downloads compiled Mathlib), `lake build`, then `la
 
 ## The paper
 
-The accompanying AI-generated note is in `paper/sofic-sofic-conjugacy-not-semidecidable.pdf`; it is the version posted as aiXiv:2612.02321 v1 (https://aixiv.online/abs/2612.02321).
+The accompanying AI-generated note is in `paper/` (PDF and LaTeX source); it is the version posted as aiXiv:2612.02321 v2 (https://aixiv.online/abs/2612.02321).
 
 ## Author
 
